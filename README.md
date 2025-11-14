@@ -28,3 +28,36 @@ La query SQL implementa un algoritmo di map-matching che associa punti geografic
 ### Tecnologie utilizzate
 - PostGIS per le operazioni spaziali
 - Funzioni geometriche: `st_buffer`, `st_intersects`, `st_length`, `shortestline`, `closestpoint`
+
+## Query Ottimizzata (view_2_optimized.sql)
+
+Versione migliorata della query originale con focus sulle performance:
+
+### Ottimizzazioni implementate
+
+1. **LATERAL JOIN**
+   - Esegue una subquery correlata per ogni punto in modo efficiente
+   - Trova immediatamente la feature più vicina senza dover processare tutte le combinazioni
+
+2. **Indice spaziale KNN**
+   - Usa l'operatore `<->` (K-Nearest Neighbor) per ordinamento ottimizzato
+   - Sfrutta gli indici GiST di PostGIS per ricerche ultra-veloci
+
+3. **Pre-filtro con st_dwithin**
+   - Riduce il dataset usando l'indice spaziale prima del calcolo delle distanze
+   - Buffer virtuale di 0.01 unità senza creare geometrie intermedie
+
+4. **DISTINCT ON**
+   - Più efficiente del `GROUP BY` con `HAVING min()` della query originale
+   - Garantisce un solo risultato per punto in modo deterministico
+
+5. **Output arricchito**
+   - Aggiunge la distanza calcolata per analisi successive
+   - Include il punto esatto sul grafo (`punto_associato`) per visualizzazioni
+
+### Confronto performance
+
+La query ottimizzata è **significativamente più veloce** su dataset di grandi dimensioni grazie a:
+- Uso degli indici spaziali in ogni fase
+- Riduzione delle operazioni geometriche intermedie
+- Eliminazione del buffer materializzato
